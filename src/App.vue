@@ -1723,12 +1723,23 @@ function ingredientKeyFor(name: string): string {
           </div>
           <fieldset v-else class="meal-editor-fieldset">
           <label class="form-field meal-name-field">{{ 'Meal name' }}<input v-model="form.name" required maxlength="90" autofocus /></label>
-          <label class="form-field meal-category-field">{{ 'Dish type' }}
-            <select v-model="form.category" required>
-              <option value="main">{{ 'Main course · Lunch / dinner' }}</option>
-              <option value="snack">{{ 'Snack · Breakfast / snack' }}</option>
-            </select>
-          </label>
+          <div class="form-field meal-category-field">
+            <span>{{ 'Dish type' }}</span>
+            <div class="meal-category-toggle" role="group" aria-label="Dish type">
+              <button
+                type="button"
+                :class="{ active: form.category === 'main' }"
+                :aria-pressed="form.category === 'main'"
+                @click="form.category = 'main'"
+              >{{ 'Main dish' }}</button>
+              <button
+                type="button"
+                :class="{ active: form.category === 'snack' }"
+                :aria-pressed="form.category === 'snack'"
+                @click="form.category = 'snack'"
+              >{{ 'Snack' }}</button>
+            </div>
+          </div>
           <div class="ingredients-editor">
             <div class="ingredients-editor-heading">
               <h3>{{ 'Ingredients' }}</h3>
