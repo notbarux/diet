@@ -309,17 +309,23 @@ currentWeekEndDate.setDate(currentWeekEndDate.getDate() + 6)
 const currentWeekEndKey = dateKey(currentWeekEndDate)
 const weekKeyFor = (key: string) => dateKey(startOfWeek(dateFromKey(key)))
 
+function plannedOccurrencesForDay(day: DayPlan, mealId: string): number {
+  const regularOccurrences = Object.values(day.meals || {}).filter(planned => planned?.mealId === mealId).length
+  const extraOccurrences = (day.extraMeals || []).filter(planned => planned.mealId === mealId).length
+  return regularOccurrences + extraOccurrences
+}
+
 function thisWeekFrequencyFor(mealId: string): number {
   return Object.entries(plans.value).reduce((total, [key, day]) => {
     if (weekKeyFor(key) !== selectedWeekStartKey.value) return total
-    return total + Object.values(day.meals || {}).filter(planned => planned?.mealId === mealId).length
+    return total + plannedOccurrencesForDay(day, mealId)
   }, 0)
 }
 
 function averageFrequencyFor(mealId: string): number {
   const matchingDays = Object.entries(plans.value)
     .filter(([key, day]) => key >= planStartKey && key <= currentWeekEndKey &&
-      Object.values(day.meals || {}).some(planned => planned?.mealId === mealId))
+      plannedOccurrencesForDay(day, mealId) > 0)
     .sort(([a], [b]) => a.localeCompare(b))
   if (!matchingDays.length) return 0
 
@@ -329,7 +335,7 @@ function averageFrequencyFor(mealId: string): number {
   const currentUtcDay = Date.UTC(currentWeekDate.getFullYear(), currentWeekDate.getMonth(), currentWeekDate.getDate())
   const elapsedWeeks = Math.floor((currentUtcDay - firstUtcDay) / (7 * 24 * 60 * 60 * 1000)) + 1
   const totalOccurrences = matchingDays.reduce((total, [, day]) =>
-    total + Object.values(day.meals || {}).filter(planned => planned?.mealId === mealId).length, 0)
+    total + plannedOccurrencesForDay(day, mealId), 0)
   return Number((totalOccurrences / Math.max(1, elapsedWeeks)).toFixed(1))
 }
 
