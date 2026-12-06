@@ -456,7 +456,12 @@ function subscribe() {
     const next: Record<string, DayPlan> = {}
     snapshot.docs.forEach(item => {
       const data = item.data()
-      next[item.id] = { id: item.id, date: String(data.date || item.id), meals: data.meals || {} } as DayPlan
+      next[item.id] = {
+        id: item.id,
+        date: String(data.date || item.id),
+        meals: data.meals || {},
+        extraMeals: Array.isArray(data.extraMeals) ? data.extraMeals as PlannedExtraMeal[] : [],
+      }
     })
     plans.value = next
   })
