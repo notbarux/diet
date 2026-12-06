@@ -486,7 +486,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .extra-meals-modal { max-height: min(88vh, 760px); padding: 16px; }
   .extra-meal-add-row { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
   .extra-meal-add-btn { width: 100%; }
-}
   .planned-meal-adjustment-backdrop { align-items: flex-end; padding: 8px; }
   .planned-meal-adjustment-modal { max-height: min(88vh, 760px); padding: 16px; border-radius: 17px 17px 12px 12px; }
   .planned-meal-adjustment-modal .modal-header h2 { font-size: 20px; }
@@ -498,7 +497,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .planned-adjustment-footer > .modal-actions { width: 100%; margin-left: 0; }
   .planned-adjustment-footer > .modal-actions > button { flex: 1; }
 }
-
 @keyframes appear { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes shop-form-reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes unit-menu-appear { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
