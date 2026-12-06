@@ -362,8 +362,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .meal-editor-fieldset { min-width: 0; display: grid; gap: 15px; margin: 0; padding: 0; border: 0; }
 .meal-editor-fieldset > .meal-name-field { width: 100%; grid-column: 1 / -1; }
 .meal-editor-fieldset > .meal-category-field { width: min(100%, 360px); grid-column: 1 / -1; }
-.meal-category-toggle { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); }
-.meal-category-toggle button { min-width: 0; min-height: 39px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 750; transition: background .16s ease, color .16s ease, border-color .16s ease; }
+.meal-category-toggle { width: 100%; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); }
+.meal-category-toggle button { width: 100%; min-width: 0; box-sizing: border-box; min-height: 39px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 750; transition: background .16s ease, color .16s ease, border-color .16s ease; }
 .meal-category-toggle button.active { border-color: color-mix(in srgb, #00FF00 48%, var(--line)); color: #00FF00; background: color-mix(in srgb, #00FF00 14%, var(--panel-raised)); }
 .meal-category-toggle button:last-child.active { border-color: color-mix(in srgb, #FF00FF 48%, var(--line)); color: #FF00FF; background: color-mix(in srgb, #FF00FF 14%, var(--panel-raised)); }
 .meal-category-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
