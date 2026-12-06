@@ -1289,16 +1289,16 @@ function ingredientKeyFor(name: string): string {
                 <span class="day-weekday">{{ new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(day) }}</span>
                 <h2>{{ monthDay(day) }}</h2>
               </div>
-              <span v-if="dateKey(day) === todayKey" class="today-marker">{{ 'Today' }}</span>
-            </header>
-            <div class="plan-day-meals">
-              <div v-if="mobilePlanView === 'inline'" class="day-extra-meals-toolbar">
-                <button type="button" class="secondary-btn small-btn day-extra-meals-trigger" @click="openExtraMealsEditor(day)">
+              <div class="plan-day-heading-actions">
+                <button v-if="mobilePlanView === 'inline'" type="button" class="secondary-btn small-btn day-extra-meals-trigger" @click="openExtraMealsEditor(day)">
                   <Plus :size="14" />
                   <span>{{ 'Extra meals' }}</span>
                   <span class="day-extra-meals-count">{{ plans[dateKey(day)]?.extraMeals?.length || 0 }}</span>
                 </button>
+                <span v-if="dateKey(day) === todayKey" class="today-marker">{{ 'Today' }}</span>
               </div>
+            </header>
+            <div class="plan-day-meals">
               <div v-for="(type, index) in mealTypes" :key="type" class="plan-meal-slot">
                 <div class="plan-meal-meta">
                   <span class="day-meal-type">{{ mealTypeLabels[type] }}</span>
