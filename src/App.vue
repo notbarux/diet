@@ -203,11 +203,7 @@ const reusableIngredients = computed(() => {
 
   const query = reusableIngredientSearch.value.trim().toLocaleLowerCase()
   return [...uniqueIngredients.values()]
-    .filter(ingredient =>
-      !query ||
-      ingredient.name.toLocaleLowerCase().includes(query) ||
-      ingredient.sourceMeals.some(mealName => mealName.toLocaleLowerCase().includes(query)),
-    )
+    .filter(ingredient => !query || ingredient.name.toLocaleLowerCase().includes(query))
     .sort((a, b) => a.name.localeCompare(b.name) || a.sourceMeals[0].localeCompare(b.sourceMeals[0]))
 })
 const sortedMeals = computed(() => meals.value
@@ -1757,7 +1753,7 @@ function ingredientKeyFor(name: string): string {
             <div v-if="!viewing && showReusableIngredients" class="reusable-ingredients-panel">
               <label class="form-field reusable-ingredients-search">
                 Search saved ingredients
-                <input v-model="reusableIngredientSearch" type="search" placeholder="Ingredient or recipe name…" />
+                <input v-model="reusableIngredientSearch" type="search" placeholder="Ingredient name…" />
               </label>
               <div v-if="reusableIngredients.length" class="reusable-ingredients-list">
                 <article v-for="ingredient in reusableIngredients" :key="ingredient.key" class="reusable-ingredient-option">
