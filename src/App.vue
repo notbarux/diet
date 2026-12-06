@@ -1736,7 +1736,7 @@ function ingredientKeyFor(name: string): string {
               >{{ 'Snack' }}</button>
             </div>
           </div>
-          <div class="ingredients-editor">
+          <div class="ingredients-editor" :class="{ 'ingredients-editor-create': !editing }">
             <div class="ingredients-editor-heading">
               <h3>{{ 'Ingredients' }}</h3>
               <div class="ingredients-heading-actions">

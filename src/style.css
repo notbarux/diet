@@ -361,7 +361,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .meal-modal form { display: grid; gap: 15px; }
 .meal-editor-fieldset { min-width: 0; display: grid; gap: 15px; margin: 0; padding: 0; border: 0; }
 .meal-editor-fieldset > .meal-name-field { width: 100%; grid-column: 1 / -1; }
-.meal-editor-fieldset > .meal-category-field { width: min(100%, 360px); grid-column: 1 / -1; }
+.meal-editor-fieldset > .meal-category-field { width: 100%; min-width: 0; grid-column: 1 / -1; }
 .meal-category-toggle { width: 100%; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-soft); }
 .meal-category-toggle button { width: 100%; min-width: 0; box-sizing: border-box; min-height: 39px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; font-size: 11px; font-weight: 750; transition: background .16s ease, color .16s ease, border-color .16s ease; }
 .meal-category-toggle button.active { border-color: color-mix(in srgb, #00FF00 48%, var(--line)); color: #00FF00; background: color-mix(in srgb, #00FF00 14%, var(--panel-raised)); }
@@ -375,6 +375,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .form-field input, .form-field textarea, .new-store-form input { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 9px; outline: 0; color: var(--text); background: var(--panel-raised); font-size: 12px; resize: vertical; }
 .form-field input:focus, .form-field textarea:focus, .new-store-form input:focus { border-color: var(--accent); }
 .ingredients-editor { display: grid; gap: 11px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-soft); }
+.ingredients-editor-create { width: 100%; min-width: 0; grid-column: 1 / -1; box-sizing: border-box; }
 .ingredients-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ingredients-editor-heading h3 { margin: 0; color: var(--text); font-size: 13px; }
 .ingredients-heading-actions { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
