@@ -657,6 +657,10 @@ function selectShoppingWeek(week: 'this' | 'next') {
   shoppingWeekSelection.value = week
   closePicker()
 }
+function selectExtraMeal(mealId: string) {
+  extraMealSelection.value = mealId
+  closePicker()
+}
 function pickPlanMeal(date: Date, type: MealType, mealId: string) {
   void setPlan(date, type, mealId)
   closePicker()
@@ -682,6 +686,7 @@ function plannedMealName(dayKey: string, type: MealType): string | undefined {
   return meals.value.find(meal => meal.id === planned.mealId)?.name || planned.mealName || undefined
 }
 function openExtraMealsEditor(day: Date) {
+  closePicker()
   const key = dateKey(day)
   extraMealsEditor.value = {
     dateKey: key,
@@ -1570,13 +1575,34 @@ function ingredientKeyFor(name: string): string {
           <p v-else class="extra-meals-empty">No extra meals added for this day yet.</p>
         </section>
         <div class="extra-meal-add-row">
-          <label class="form-field">
+          <div class="form-field">
             {{ 'Choose a dish from Meals' }}
-            <select v-model="extraMealSelection" :disabled="extraMealsSaving">
-              <option value="" disabled>{{ 'Select a dish' }}</option>
-              <option v-for="meal in meals" :key="meal.id" :value="meal.id">{{ meal.name }} · {{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</option>
-            </select>
-          </label>
+            <div class="custom-select-wrap extra-meal-select" @click.stop>
+              <button
+                type="button"
+                class="custom-select-trigger"
+                :aria-label="'Choose a dish from Meals'"
+                :aria-expanded="openPickerKey === 'extra-meal-picker'"
+                :disabled="extraMealsSaving || !meals.length"
+                @click="togglePicker('extra-meal-picker', $event)"
+              >
+                <span>{{ meals.find(meal => meal.id === extraMealSelection)?.name || 'Select a dish' }}</span>
+                <ChevronRight class="select-chevron" :size="15" />
+              </button>
+              <Teleport to="body">
+                <div v-if="openPickerKey === 'extra-meal-picker'" class="custom-select-menu dropdown-menu-portal" :style="dropdownStyle" @click.stop>
+                  <button
+                    v-for="meal in meals"
+                    :key="meal.id"
+                    type="button"
+                    class="custom-select-option"
+                    :class="{ selected: extraMealSelection === meal.id }"
+                    @click="selectExtraMeal(meal.id)"
+                  >{{ meal.name }} · {{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</button>
+                </div>
+              </Teleport>
+            </div>
+          </div>
           <button type="button" class="secondary-btn extra-meal-add-btn" :disabled="!extraMealSelection || extraMealsSaving" @click="addExtraMealToDay"><Plus :size="15" />{{ 'Add meal' }}</button>
         </div>
         <p v-if="!meals.length" class="extra-meals-empty">Add dishes in Meals before creating extra meals.</p>

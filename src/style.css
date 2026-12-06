@@ -482,12 +482,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .extra-meal-info small { color: var(--muted); font-size: 9px; }
 .extra-meal-remove-btn { width: 31px; height: 31px; flex: 0 0 31px; color: var(--danger); }
 .extra-meal-add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; padding-top: 12px; border-top: 1px solid var(--line); }
-.extra-meal-add-btn { min-height: 39px; justify-content: center; }
+.extra-meal-select .custom-select-trigger { min-height: 39px; }
+.extra-meal-add-btn { min-height: 39px; justify-content: center; white-space: nowrap; }
 .extra-meals-empty { margin: 0; padding: 11px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); font-size: 10px; line-height: 1.45; }
 @media (max-width: 650px) {
   .extra-meals-modal { max-height: min(88vh, 760px); padding: 16px; }
-  .extra-meal-add-row { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
-  .extra-meal-add-btn { width: 100%; }
+  .extra-meal-add-row { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .extra-meal-add-btn { width: auto; padding-right: 11px; padding-left: 11px; }
   .planned-meal-adjustment-backdrop { align-items: flex-end; padding: 8px; }
   .planned-meal-adjustment-modal { max-height: min(88vh, 760px); padding: 16px; border-radius: 17px 17px 12px 12px; }
   .planned-meal-adjustment-modal .modal-header h2 { font-size: 20px; }
