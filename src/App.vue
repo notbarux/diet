@@ -1354,7 +1354,7 @@ function ingredientKeyFor(name: string): string {
             <div class="meal-row-main">
               <h3 class="meal-title" :class="{ 'meal-title-warning': !mealHasCompleteNutrition(meal) }">
                 {{ meal.name }}
-                <span class="meal-category-tag">{{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</span>
+                <span class="meal-category-tag" :class="meal.category === 'snack' ? 'meal-category-tag-snack' : 'meal-category-tag-main'">{{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</span>
                 <span v-if="mealHasCompleteNutrition(meal)" class="meal-nutrition-indicator" :title="'All nutrition values are present.'" :aria-label="'All nutrition values are present.'" role="img">
                   <Check :size="15" />
                 </span>
