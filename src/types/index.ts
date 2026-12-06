@@ -56,10 +56,15 @@ export interface PlannedMeal {
   ingredientQuantities?: Record<string, string>
 }
 
+export interface PlannedExtraMeal extends PlannedMeal {
+  id: string
+}
+
 export interface DayPlan {
   id: string
   date: string
   meals: Partial<Record<MealType, PlannedMeal>>
+  extraMeals?: PlannedExtraMeal[]
 }
 
 export type ShoppingStatus = 'home' | 'bought' | 'buy'

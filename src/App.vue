@@ -12,6 +12,7 @@ import type {
   MealIngredient,
   MealType,
   PlannedMeal,
+  PlannedExtraMeal,
   NutrientKey,
   NutritionBasis,
   ShoppingStatus,
@@ -68,6 +69,11 @@ const plannedMealEditorError = ref('')
 const plannedMealDraftChanged = computed(() => plannedMealEditor.value?.ingredients.some(ingredient =>
   normalizeQuantity(ingredient.quantity, ingredient.quantityUnit) !== ingredient.baseQuantity,
 ) ?? false)
+type ExtraMealsEditor = { dateKey: string; meals: PlannedExtraMeal[] }
+const extraMealsEditor = ref<ExtraMealsEditor | null>(null)
+const extraMealSelection = ref('')
+const extraMealsSaving = ref(false)
+const extraMealsError = ref('')
 const editing = ref<Meal | null>(null)
 const viewing = ref(false)
 const openPickerKey = ref<string | null>(null)
@@ -241,17 +247,30 @@ const insightDays = computed(() => weekDays.value.map(date => {
     const meal = meals.value.find(item => item.id === planned.mealId)
     const ingredients = meal ? plannedIngredients(planned, meal) : []
     return [{
-      type,
+      key: type,
+      label: mealTypeLabels[type],
       name: meal?.name || planned.mealName,
       ingredients,
       nutrition: summarizeNutrition(ingredients),
     }]
   })
+  const extraMeals = (plans.value[key]?.extraMeals || []).map(planned => {
+    const meal = meals.value.find(item => item.id === planned.mealId)
+    const ingredients = meal ? plannedIngredients(planned, meal) : []
+    return {
+      key: `extra-${planned.id}`,
+      label: 'Extra',
+      name: meal?.name || planned.mealName,
+      ingredients,
+      nutrition: summarizeNutrition(ingredients),
+    }
+  })
+  const allMeals = [...plannedMeals, ...extraMeals]
   return {
     date,
     key,
-    meals: plannedMeals,
-    nutrition: summarizeNutrition(plannedMeals.flatMap(meal => meal.ingredients)),
+    meals: allMeals,
+    nutrition: summarizeNutrition(allMeals.flatMap(meal => meal.ingredients)),
   }
 }))
 const insightWeekNutrition = computed(() =>
@@ -651,6 +670,64 @@ function plannedMealName(dayKey: string, type: MealType): string | undefined {
   if (!planned) return undefined
   return meals.value.find(meal => meal.id === planned.mealId)?.name || planned.mealName || undefined
 }
+function openExtraMealsEditor(day: Date) {
+  const key = dateKey(day)
+  extraMealsEditor.value = {
+    dateKey: key,
+    meals: (plans.value[key]?.extraMeals || []).map(meal => ({
+      ...meal,
+      ...(meal.ingredientQuantities ? { ingredientQuantities: { ...meal.ingredientQuantities } } : {}),
+    })),
+  }
+  extraMealSelection.value = ''
+  extraMealsError.value = ''
+}
+function addExtraMealToDay() {
+  const editor = extraMealsEditor.value
+  const meal = meals.value.find(item => item.id === extraMealSelection.value)
+  if (!editor || !meal) return
+  editor.meals.push({ id: crypto.randomUUID(), mealId: meal.id, mealName: meal.name })
+  extraMealSelection.value = ''
+}
+function removeExtraMealFromDay(id: string) {
+  if (!extraMealsEditor.value) return
+  extraMealsEditor.value.meals = extraMealsEditor.value.meals.filter(meal => meal.id !== id)
+}
+function extraMealCategoryLabel(planned: PlannedExtraMeal): string {
+  const meal = meals.value.find(item => item.id === planned.mealId)
+  if (!meal) return 'Saved dish'
+  return meal.category === 'snack' ? 'Snack' : 'Main course'
+}
+function closeExtraMealsEditor() {
+  if (!extraMealsSaving.value) extraMealsEditor.value = null
+}
+async function saveExtraMeals() {
+  const editor = extraMealsEditor.value
+  if (!db || !editor || extraMealsSaving.value) return
+  const extraMeals = editor.meals.map(planned => {
+    const meal = meals.value.find(item => item.id === planned.mealId)
+    return {
+      ...planned,
+      mealName: meal?.name || planned.mealName,
+    }
+  })
+  extraMealsSaving.value = true
+  extraMealsError.value = ''
+  try {
+    const planRef = doc(db, 'plan', editor.dateKey)
+    if (plans.value[editor.dateKey]) {
+      await updateDoc(planRef, { extraMeals })
+    } else {
+      await setDoc(planRef, { date: editor.dateKey, extraMeals }, { merge: true })
+    }
+    extraMealsEditor.value = null
+  } catch (error) {
+    extraMealsError.value = 'Unable to save extra meals. Please try again.'
+    console.error('Unable to save extra meals:', error)
+  } finally {
+    extraMealsSaving.value = false
+  }
+}
 
 function pickStore(ingredient: { storeIds: string[] }, storeId: string) {
   if (!storeId) {
@@ -1008,8 +1085,11 @@ const shoppingItems = computed(() => {
 
   for (const date of shoppingWeekDays.value) {
     const day = plans.value[dateKey(date)]
-    for (const planned of Object.values(day?.meals || {})) {
-      if (!planned) continue
+    const plannedForDay = [
+      ...Object.values(day?.meals || {}).filter((planned): planned is PlannedMeal => !!planned),
+      ...(day?.extraMeals || []),
+    ]
+    for (const planned of plannedForDay) {
       const meal = meals.value.find(item => item.id === planned.mealId)
       if (!meal || meal.variable) continue
       for (const ingredient of plannedIngredients(planned, meal)) {
@@ -1196,6 +1276,13 @@ function ingredientKeyFor(name: string): string {
               <span v-if="dateKey(day) === todayKey" class="today-marker">{{ 'Today' }}</span>
             </header>
             <div class="plan-day-meals">
+              <div v-if="mobilePlanView === 'inline'" class="day-extra-meals-toolbar">
+                <button type="button" class="secondary-btn small-btn day-extra-meals-trigger" @click="openExtraMealsEditor(day)">
+                  <Plus :size="14" />
+                  <span>{{ 'Extra meals' }}</span>
+                  <span class="day-extra-meals-count">{{ plans[dateKey(day)]?.extraMeals?.length || 0 }}</span>
+                </button>
+              </div>
               <div v-for="(type, index) in mealTypes" :key="type" class="plan-meal-slot">
                 <div class="plan-meal-meta">
                   <span class="day-meal-type">{{ mealTypeLabels[type] }}</span>
@@ -1384,8 +1471,8 @@ function ingredientKeyFor(name: string): string {
                 </article>
               </div>
               <div v-if="day.meals.length" class="insight-day-meals">
-                <article v-for="meal in day.meals" :key="meal.type" class="insight-meal-row">
-                  <div class="insight-meal-title"><span>{{ mealTypeLabels[meal.type] }}</span><strong>{{ meal.name }}</strong></div>
+                <article v-for="meal in day.meals" :key="meal.key" class="insight-meal-row">
+                  <div class="insight-meal-title"><span>{{ meal.label }}</span><strong>{{ meal.name }}</strong></div>
                   <div class="insight-nutrient-values">
                     <span v-for="metric in nutrientMetrics" :key="metric.key">
                       <small>{{ metric.shortLabel }}</small>
@@ -1444,6 +1531,51 @@ function ingredientKeyFor(name: string): string {
         </div>
       </section>
     </main>
+
+    <div v-if="extraMealsEditor" class="modal-backdrop extra-meals-modal-backdrop" @click.self="closeExtraMealsEditor">
+      <section class="meal-modal extra-meals-modal" role="dialog" aria-modal="true" :aria-label="'Manage extra meals'">
+        <div class="modal-header">
+          <div>
+            <p class="eyebrow">HOME · {{ fullDate(dateFromKey(extraMealsEditor.dateKey)) }}</p>
+            <h2>{{ 'Extra meals' }}</h2>
+            <p class="extra-meals-modal-description">Add additional dishes to this day without replacing breakfast, lunch, snack or dinner.</p>
+          </div>
+          <button type="button" class="icon-btn" :aria-label="'Close'" :disabled="extraMealsSaving" @click="closeExtraMealsEditor"><X /></button>
+        </div>
+        <section class="extra-meals-current">
+          <div class="extra-meals-section-heading">
+            <h3>{{ 'Added to this day' }}</h3>
+            <span>{{ extraMealsEditor.meals.length }}</span>
+          </div>
+          <div v-if="extraMealsEditor.meals.length" class="extra-meals-list">
+            <article v-for="planned in extraMealsEditor.meals" :key="planned.id" class="extra-meal-row">
+              <div class="extra-meal-info">
+                <strong>{{ planned.mealName }}</strong>
+                <small>{{ extraMealCategoryLabel(planned) }}</small>
+              </div>
+              <button type="button" class="icon-btn extra-meal-remove-btn" :aria-label="'Remove ' + planned.mealName" :title="'Remove'" :disabled="extraMealsSaving" @click="removeExtraMealFromDay(planned.id)"><Trash2 :size="15" /></button>
+            </article>
+          </div>
+          <p v-else class="extra-meals-empty">No extra meals added for this day yet.</p>
+        </section>
+        <div class="extra-meal-add-row">
+          <label class="form-field">
+            {{ 'Choose a dish from Meals' }}
+            <select v-model="extraMealSelection" :disabled="extraMealsSaving">
+              <option value="" disabled>{{ 'Select a dish' }}</option>
+              <option v-for="meal in meals" :key="meal.id" :value="meal.id">{{ meal.name }} · {{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</option>
+            </select>
+          </label>
+          <button type="button" class="secondary-btn extra-meal-add-btn" :disabled="!extraMealSelection || extraMealsSaving" @click="addExtraMealToDay"><Plus :size="15" />{{ 'Add meal' }}</button>
+        </div>
+        <p v-if="!meals.length" class="extra-meals-empty">Add dishes in Meals before creating extra meals.</p>
+        <p v-if="extraMealsError" class="planned-meal-adjustment-error" role="alert">{{ extraMealsError }}</p>
+        <div class="modal-actions">
+          <button type="button" class="secondary-btn" :disabled="extraMealsSaving" @click="closeExtraMealsEditor">{{ 'Cancel' }}</button>
+          <button type="button" class="primary-btn" :disabled="extraMealsSaving" @click="saveExtraMeals">{{ extraMealsSaving ? 'Saving…' : 'Save extra meals' }}</button>
+        </div>
+      </section>
+    </div>
 
     <div v-if="plannedMealEditor" class="modal-backdrop planned-meal-adjustment-backdrop" @click.self="closePlannedMealEditor">
       <section class="meal-modal planned-meal-adjustment-modal" role="dialog" aria-modal="true" :aria-label="'Adjust quantities for this meal'">
