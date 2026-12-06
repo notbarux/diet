@@ -1,4 +1,5 @@
 export type MealType = 'breakfast' | 'lunch' | 'snack' | 'dinner'
+export type MealCategory = 'snack' | 'main'
 export type IngredientQuantityUnit = 'g' | 'unit'
 export type NutrientKey = 'calories' | 'carbs' | 'protein' | 'fat' | 'fiber' | 'salt'
 export type NutritionBasis = '100g' | 'unit'
@@ -41,6 +42,7 @@ export interface Store {
 export interface Meal {
   id: string
   name: string
+  category: MealCategory
   ingredients: MealIngredient[]
   /** Whether this meal can be varied; legacy meals default to false. */
   variable: boolean

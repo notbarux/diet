@@ -8,6 +8,7 @@ import type {
   DayPlan,
   IngredientQuantityUnit,
   Meal,
+  MealCategory,
   MealIngredient,
   MealType,
   PlannedMeal,
@@ -74,6 +75,7 @@ const dropdownAnchor = ref<HTMLElement | null>(null)
 const dropdownStyle = ref<Record<string, string>>({ visibility: 'hidden' })
 const form = ref({
   name: '',
+  category: 'main' as MealCategory,
   variable: false,
   ingredients: [] as Array<MealIngredient & { localId: string }>,
 })
@@ -418,6 +420,7 @@ function subscribe() {
       return {
         id: item.id,
         name: String(data.name || ''),
+        category: data.category === 'snack' ? 'snack' : 'main',
         ingredients: normalizedIngredients(data.ingredients),
         variable: data.variable === true,
         createdAt: data.createdAt,
@@ -636,6 +639,13 @@ function plannedMeal(dayKey: string, type: MealType): Meal | undefined {
   const mealId = plans.value[dayKey]?.meals?.[type]?.mealId
   return meals.value.find(meal => meal.id === mealId)
 }
+function mealCategoryForSlot(type: MealType): MealCategory {
+  return type === 'breakfast' || type === 'snack' ? 'snack' : 'main'
+}
+function mealsForPlanSlot(type: MealType): Meal[] {
+  const category = mealCategoryForSlot(type)
+  return meals.value.filter(meal => meal.category === category)
+}
 function plannedMealName(dayKey: string, type: MealType): string | undefined {
   const planned = plans.value[dayKey]?.meals?.[type]
   if (!planned) return undefined
@@ -761,9 +771,10 @@ function openMeal(meal?: Meal, readOnly = false) {
   editing.value = meal || null
   form.value = meal ? {
     name: meal.name,
+    category: meal.category === 'snack' ? 'snack' : 'main',
     variable: meal.variable,
     ingredients: normalizedIngredients(meal.ingredients).map(ingredient => ({ ...ingredient, localId: crypto.randomUUID() })),
-  } : { name: '', variable: false, ingredients: [] }
+  } : { name: '', category: 'main', variable: false, ingredients: [] }
   addingStoreFor.value = null
   newStoreName.value = ''
   showReusableIngredients.value = false
@@ -904,6 +915,7 @@ async function saveMeal() {
     })
   const payload = {
     name: form.value.name.trim(),
+    category: form.value.category,
     ingredients,
     variable: form.value.variable,
     updatedAt: serverTimestamp(),
@@ -940,6 +952,7 @@ async function setPlan(date: Date, type: MealType, mealId: string) {
   const chosenMeal = meals.value.find(meal => meal.id === mealId)
 
   if (chosenMeal) {
+    if (chosenMeal.category !== mealCategoryForSlot(type)) return
     const plannedMeal = { mealId: chosenMeal.id, mealName: chosenMeal.name }
     if (plans.value[key]) {
       // Update only this meal slot, avoiding overwriting concurrent changes to other slots.
@@ -1195,7 +1208,8 @@ function ingredientKeyFor(name: string): string {
                     </button>
                     <Teleport to="body">
                       <div v-if="openPickerKey === `plan-${dateKey(day)}-${type}`" class="custom-select-menu dropdown-menu-portal" :style="dropdownStyle" @click.stop>
-                        <button v-for="meal in meals" :key="meal.id" class="custom-select-option" :class="{ selected: plans[dateKey(day)]?.meals[type]?.mealId === meal.id }" @click="pickPlanMeal(day, type, meal.id)">{{ meal.name }}</button>
+                        <button v-for="meal in mealsForPlanSlot(type)" :key="meal.id" class="custom-select-option" :class="{ selected: plans[dateKey(day)]?.meals[type]?.mealId === meal.id }" @click="pickPlanMeal(day, type, meal.id)">{{ meal.name }}</button>
+                        <div v-if="!mealsForPlanSlot(type).length" class="custom-select-empty">No {{ mealCategoryForSlot(type) === 'snack' ? 'snack' : 'main course' }} dishes available. Add one in Meals.</div>
                       </div>
                     </Teleport>
                   </div>
@@ -1242,6 +1256,7 @@ function ingredientKeyFor(name: string): string {
             <div class="meal-row-main">
               <h3 class="meal-title" :class="{ 'meal-title-warning': !mealHasCompleteNutrition(meal) }">
                 {{ meal.name }}
+                <span class="meal-category-tag">{{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</span>
                 <span v-if="mealHasCompleteNutrition(meal)" class="meal-nutrition-indicator" :title="'All nutrition values are present.'" :aria-label="'All nutrition values are present.'" role="img">
                   <Check :size="15" />
                 </span>
@@ -1539,6 +1554,12 @@ function ingredientKeyFor(name: string): string {
           </div>
           <fieldset v-else class="meal-editor-fieldset">
           <label class="form-field meal-name-field">{{ 'Meal name' }}<input v-model="form.name" required maxlength="90" autofocus /></label>
+          <label class="form-field meal-category-field">{{ 'Dish type' }}
+            <select v-model="form.category" required>
+              <option value="main">{{ 'Main course · Lunch / dinner' }}</option>
+              <option value="snack">{{ 'Snack · Breakfast / snack' }}</option>
+            </select>
+          </label>
           <div class="ingredients-editor">
             <div class="ingredients-editor-heading">
               <h3>{{ 'Ingredients' }}</h3>
