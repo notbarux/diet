@@ -164,8 +164,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .meal-row-main h3.meal-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .meal-row-main h3.meal-title-warning { color: #d6b46f; }
 .meal-category-tag { display: inline-flex; align-items: center; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 8px; font-weight: 700; letter-spacing: .15px; }
-.meal-category-tag-snack { border-color: color-mix(in srgb, #b69af7 45%, var(--line)); color: #b69af7; background: color-mix(in srgb, #b69af7 13%, var(--panel-soft)); }
-.meal-category-tag-main { border-color: color-mix(in srgb, #67aaf5 45%, var(--line)); color: #67aaf5; background: color-mix(in srgb, #67aaf5 13%, var(--panel-soft)); }
+.meal-category-tag-snack { border-color: color-mix(in srgb, #FF00FF 45%, var(--line)); color: #FF00FF; background: color-mix(in srgb, #FF00FF 13%, var(--panel-soft)); }
+.meal-category-tag-main { border-color: color-mix(in srgb, #00FF00 45%, var(--line)); color: #00FF00; background: color-mix(in srgb, #00FF00 13%, var(--panel-soft)); }
 .meal-nutrition-indicator { display: inline-flex; align-items: center; justify-content: center; color: var(--success); cursor: help; }
 .meal-row-main > p { margin: 0 0 8px; color: var(--muted); font-size: 11px; }
 .ingredient-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
