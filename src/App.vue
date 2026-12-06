@@ -712,7 +712,7 @@ function removeExtraMealFromDay(id: string) {
 function extraMealCategoryLabel(planned: PlannedExtraMeal): string {
   const meal = meals.value.find(item => item.id === planned.mealId)
   if (!meal) return 'Saved dish'
-  return meal.category === 'snack' ? 'Snack' : 'Main course'
+  return meal.category === 'snack' ? 'Snack' : 'Main dish'
 }
 function closeExtraMealsEditor() {
   if (!extraMealsSaving.value) extraMealsEditor.value = null
@@ -1312,7 +1312,7 @@ function ingredientKeyFor(name: string): string {
                     <Teleport to="body">
                       <div v-if="openPickerKey === `plan-${dateKey(day)}-${type}`" class="custom-select-menu dropdown-menu-portal" :style="dropdownStyle" @click.stop>
                         <button v-for="meal in mealsForPlanSlot(type)" :key="meal.id" class="custom-select-option" :class="{ selected: plans[dateKey(day)]?.meals[type]?.mealId === meal.id }" @click="pickPlanMeal(day, type, meal.id)">{{ meal.name }}</button>
-                        <div v-if="!mealsForPlanSlot(type).length" class="custom-select-empty">No {{ mealCategoryForSlot(type) === 'snack' ? 'snack' : 'main course' }} dishes available. Add one in Meals.</div>
+                        <div v-if="!mealsForPlanSlot(type).length" class="custom-select-empty">No {{ mealCategoryForSlot(type) === 'snack' ? 'snack' : 'main dish' }} dishes available. Add one in Meals.</div>
                       </div>
                     </Teleport>
                   </div>
@@ -1359,7 +1359,7 @@ function ingredientKeyFor(name: string): string {
             <div class="meal-row-main">
               <h3 class="meal-title" :class="{ 'meal-title-warning': !mealHasCompleteNutrition(meal) }">
                 {{ meal.name }}
-                <span class="meal-category-tag" :class="meal.category === 'snack' ? 'meal-category-tag-snack' : 'meal-category-tag-main'">{{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</span>
+                <span class="meal-category-tag" :class="meal.category === 'snack' ? 'meal-category-tag-snack' : 'meal-category-tag-main'">{{ meal.category === 'snack' ? 'Snack' : 'Main dish' }}</span>
                 <span v-if="mealHasCompleteNutrition(meal)" class="meal-nutrition-indicator" :title="'All nutrition values are present.'" :aria-label="'All nutrition values are present.'" role="img">
                   <Check :size="15" />
                 </span>
@@ -1598,7 +1598,7 @@ function ingredientKeyFor(name: string): string {
                     class="custom-select-option"
                     :class="{ selected: extraMealSelection === meal.id }"
                     @click="selectExtraMeal(meal.id)"
-                  >{{ meal.name }} · {{ meal.category === 'snack' ? 'Snack' : 'Main course' }}</button>
+                  >{{ meal.name }} · {{ meal.category === 'snack' ? 'Snack' : 'Main dish' }}</button>
                 </div>
               </Teleport>
             </div>
