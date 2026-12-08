@@ -177,7 +177,7 @@ const reusableIngredients = computed(() => {
 
   meals.value.forEach(meal => {
     if (editing.value?.id === meal.id) return
-    normalizedIngredients(meal.ingredients).forEach(ingredient => {
+    normalizedIngredients(meal.ingredients).filter(ingredient => !ingredient.secondary).forEach(ingredient => {
       const key = JSON.stringify([
         ingredient.name.trim().toLocaleLowerCase(),
         ingredient.quantity,
@@ -380,6 +380,7 @@ function normalizedIngredients(raw: unknown): MealIngredient[] {
         storeIds?: unknown
         nutrition?: unknown
         nutritionBasis?: unknown
+        secondary?: unknown
       }
       const legacyStoreIds = typeof ingredient.storeId === 'string' && ingredient.storeId ? [ingredient.storeId] : []
       const storeIds = Array.isArray(ingredient.storeIds)
@@ -393,9 +394,10 @@ function normalizedIngredients(raw: unknown): MealIngredient[] {
         name: typeof ingredient.name === 'string' ? ingredient.name : '',
         quantity: normalizeQuantity(ingredient.quantity, quantityUnit),
         quantityUnit,
-        storeIds: [...new Set(storeIds)],
+        storeIds: ingredient.secondary === true ? [] : [...new Set(storeIds)],
+        secondary: ingredient.secondary === true,
         nutritionBasis,
-        ...(nutrition ? { nutrition } : {}),
+        ...(ingredient.secondary !== true && nutrition ? { nutrition } : {}),
       }
     }
     return { name: '', quantity: '', quantityUnit: 'g' as const, storeIds: [], nutritionBasis: '100g' as const }
@@ -776,7 +778,8 @@ function ingredientHasCompleteNutrition(ingredient: Pick<MealIngredient, 'nutrit
   return !!nutrition && Object.values(nutrition).every(value => value !== null)
 }
 function mealHasCompleteNutrition(meal: Pick<Meal, 'ingredients'>): boolean {
-  return meal.ingredients.length > 0 && meal.ingredients.every(ingredientHasCompleteNutrition)
+  const trackedIngredients = meal.ingredients.filter(ingredient => !ingredient.secondary)
+  return trackedIngredients.length > 0 && trackedIngredients.every(ingredientHasCompleteNutrition)
 }
 function pickQuantityUnit(
   ingredient: Pick<MealIngredient, 'quantityUnit' | 'nutrition' | 'nutritionBasis'>,
@@ -951,6 +954,14 @@ async function savePlannedMealAdjustments() {
     plannedMealSaving.value = false
   }
 }
+function setIngredientSecondary(ingredient: MealIngredient & { localId: string }) {
+  if (!ingredient.secondary) return
+  ingredient.storeIds = []
+  ingredient.nutrition = undefined
+  ingredient.nutritionBasis = ingredient.quantityUnit === 'unit' ? 'unit' : '100g'
+  if (addingStoreFor.value === ingredient.localId) addingStoreFor.value = null
+  if (openPickerKey.value === `store-${ingredient.localId}`) closePicker()
+}
 function addIngredient() {
   form.value.ingredients.push({
     localId: crypto.randomUUID(),
@@ -958,6 +969,7 @@ function addIngredient() {
     quantity: '',
     quantityUnit: 'g',
     storeIds: [],
+    secondary: false,
     nutritionBasis: '100g',
   })
 }
@@ -997,9 +1009,10 @@ async function saveMeal() {
         name: ingredient.name.trim(),
         quantity: normalizeQuantity(ingredient.quantity, ingredient.quantityUnit),
         quantityUnit: ingredient.quantityUnit,
-        storeIds: [...new Set(ingredient.storeIds)],
+        storeIds: ingredient.secondary ? [] : [...new Set(ingredient.storeIds)],
+        secondary: !!ingredient.secondary,
         nutritionBasis: ingredient.nutritionBasis || (ingredient.quantityUnit === 'g' ? '100g' : 'unit'),
-        ...(nutrition ? { nutrition } : {}),
+        ...(!ingredient.secondary && nutrition ? { nutrition } : {}),
       }
     })
   const payload = {
@@ -1105,6 +1118,7 @@ const shoppingItems = computed(() => {
       const meal = meals.value.find(item => item.id === planned.mealId)
       if (!meal || meal.variable) continue
       for (const ingredient of plannedIngredients(planned, meal)) {
+        if (ingredient.secondary) continue
         const name = ingredient.name.trim()
         if (!name) continue
         const quantityUnit = ingredient.quantityUnit || 'g'
@@ -1702,9 +1716,10 @@ function ingredientKeyFor(name: string): string {
             >
               <div class="meal-view-ingredient-heading">
                 <h3>{{ ingredient.name }}</h3>
+                <span v-if="ingredient.secondary" class="secondary-ingredient-tag">Secondary</span>
                 <span v-if="ingredient.quantity" class="meal-view-quantity">{{ quantityLabel(ingredient.quantity, ingredient.quantityUnit) }}</span>
               </div>
-              <div class="meal-view-nutrition">
+              <div v-if="!ingredient.secondary" class="meal-view-nutrition">
                 <div class="meal-view-nutrition-basis">{{ 'Nutrition values (' + (ingredient.nutritionBasis === 'unit' ? 'per unit' : 'per 100g') + ')' }}</div>
                 <div v-if="ingredientHasNutrition(ingredient)" class="meal-view-nutrition-values">
                   <span v-for="metric in nutrientMetrics" :key="metric.key">
@@ -1794,7 +1809,11 @@ function ingredientKeyFor(name: string): string {
                   </span>
                 </div>
               </div>
-              <div class="store-picker-line">
+              <label class="secondary-ingredient-toggle">
+                <input v-model="ingredient.secondary" type="checkbox" @change="setIngredientSecondary(ingredient)" />
+                <span>Secondary ingredient · not tracked</span>
+              </label>
+              <div v-if="!ingredient.secondary" class="store-picker-line">
                 <span class="field-caption">{{ 'Stores' }}</span>
                 <div class="custom-select-wrap store-select-wrap" @click.stop>
                   <button type="button" class="custom-select-trigger" :aria-expanded="openPickerKey === `store-${ingredient.localId}`" @click="togglePicker(`store-${ingredient.localId}`, $event)">
@@ -1823,11 +1842,11 @@ function ingredientKeyFor(name: string): string {
                 </button>
                 <button v-if="!viewing" type="button" class="icon-btn remove-ingredient" :title="'Remove'" @click="removeIngredient(ingredient.localId)"><Trash2 :size="15" /></button>
               </div>
-              <div v-if="!viewing && addingStoreFor === ingredient.localId" :id="`new-store-${ingredient.localId}`" class="new-store-form" role="region" :aria-label="'Add shop'">
+              <div v-if="!viewing && !ingredient.secondary && addingStoreFor === ingredient.localId" :id="`new-store-${ingredient.localId}`" class="new-store-form" role="region" :aria-label="'Add shop'">
                 <input v-model="newStoreName" :placeholder="'New shop name'" maxlength="60" @keydown.enter.prevent="addStore(ingredient.localId)" />
                 <button class="primary-btn small-btn" type="button" :disabled="!newStoreName.trim()" @click="addStore(ingredient.localId)">{{ 'Save shop' }}</button>
               </div>
-              <details class="ingredient-nutrition-editor" :class="ingredientHasNutrition(ingredient) ? 'has-nutrition' : 'missing-nutrition'">
+              <details v-if="!ingredient.secondary" class="ingredient-nutrition-editor" :class="ingredientHasNutrition(ingredient) ? 'has-nutrition' : 'missing-nutrition'">
                 <summary><span>{{ 'Nutrition' }}</span><small>{{ 'Values' }} {{ ingredient.nutritionBasis === 'unit' ? 'unit' : '100 g' }}</small></summary>
                 <div class="nutrition-editor-content">
                   <div class="nutrition-basis-row">

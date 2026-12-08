@@ -28,6 +28,8 @@ export interface MealIngredient {
   /** Defaults to grams for documents created before unit selection was introduced. */
   quantityUnit: IngredientQuantityUnit
   storeIds: string[]
+  /** Secondary recipe ingredient: quantity is recorded, but it is excluded from nutrition and shopping tracking. */
+  secondary?: boolean
   nutrition?: NutritionValues
   nutritionBasis?: NutritionBasis
   /** Legacy Firestore field; normalized to storeIds when reading old documents. */

@@ -42,11 +42,12 @@ export function normalizeNutrition(raw: unknown): NutritionValues | undefined {
 }
 
 export function summarizeNutrition(ingredients: readonly MealIngredient[]): NutritionSummary {
+  const trackedIngredients = ingredients.filter(ingredient => !ingredient.secondary)
   const summary = {} as NutritionSummary
   for (const key of nutrientKeys) {
     let total = 0
     let knownIngredients = 0
-    for (const ingredient of ingredients) {
+    for (const ingredient of trackedIngredients) {
       const quantityText = String(ingredient.quantity ?? '').trim()
       if (!quantityText) continue
       const quantity = Number(quantityText)
@@ -64,7 +65,7 @@ export function summarizeNutrition(ingredients: readonly MealIngredient[]): Nutr
     const metric: NutritionMetricTotal = {
       value: knownIngredients ? Number(total.toFixed(2)) : null,
       knownIngredients,
-      totalIngredients: ingredients.length,
+      totalIngredients: trackedIngredients.length,
     }
     summary[key] = metric
   }
