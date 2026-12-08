@@ -1813,8 +1813,9 @@ function ingredientKeyFor(name: string): string {
                 <input v-model="ingredient.secondary" type="checkbox" @change="setIngredientSecondary(ingredient)" />
                 <span>Secondary ingredient · not tracked</span>
               </label>
-              <div v-if="!ingredient.secondary" class="store-picker-line">
-                <span class="field-caption">{{ 'Stores' }}</span>
+              <div v-if="!viewing || !ingredient.secondary" class="store-picker-line">
+                <template v-if="!ingredient.secondary">
+                  <span class="field-caption">{{ 'Stores' }}</span>
                 <div class="custom-select-wrap store-select-wrap" @click.stop>
                   <button type="button" class="custom-select-trigger" :aria-expanded="openPickerKey === `store-${ingredient.localId}`" @click="togglePicker(`store-${ingredient.localId}`, $event)">
                     <span>{{ storeSelectionLabel(ingredient.storeIds) }}</span><ChevronRight class="select-chevron" :size="15" />
@@ -1840,6 +1841,7 @@ function ingredientKeyFor(name: string): string {
                   <Plus v-else :size="14" />
                   <span>{{ 'Add shop' }}</span>
                 </button>
+                </template>
                 <button v-if="!viewing" type="button" class="icon-btn remove-ingredient" :title="'Remove'" @click="removeIngredient(ingredient.localId)"><Trash2 :size="15" /></button>
               </div>
               <div v-if="!viewing && !ingredient.secondary && addingStoreFor === ingredient.localId" :id="`new-store-${ingredient.localId}`" class="new-store-form" role="region" :aria-label="'Add shop'">
